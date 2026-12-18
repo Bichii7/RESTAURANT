@@ -1,5 +1,5 @@
 // Makes the app installable and lets it open on a weak connection. Records still need internet.
-const CACHE = 'restaurant-v1';
+const CACHE = 'restaurant-v2';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const FILES = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 
