@@ -11,8 +11,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 /* Colours live here. Change these few lines to re-theme the whole app. */
-:root{--brand:#111111;--accent:#1a1a1a;--hi:#9a978f;--bg:#efede8;--sf:#fff;--ink:#241f1c;--mu:#6f6660;--ln:#e0dad4;--ac:#1a1a1a;--ac2:#ebe8e2;--ok:#2e7d4f;--warn:#a85a1a;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--brand:#0d0d0d;--accent:#4a4944;--hi:#9a978f;--bg:#16151a;--sf:#201f26;--ink:#f1ece8;--mu:#aaa29b;--ln:#34323b;--ac:#d8d5ce;--ac2:#2a2926;--ok:#5fcf8c;--warn:#f3a46c}}
+:root{--brand:#111111;--accent:#1a1a1a;--hi:#f6f4ee;--bg:#efede8;--sf:#fff;--ink:#241f1c;--mu:#6f6660;--ln:#e0dad4;--ac:#1a1a1a;--ac2:#ebe8e2;--ok:#2e7d4f;--warn:#a85a1a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--brand:#0d0d0d;--accent:#f1eee8;--hi:#f6f4ee;--bg:#16151a;--sf:#201f26;--ink:#f1ece8;--mu:#aaa29b;--ln:#34323b;--ac:#d8d5ce;--ac2:#2a2926;--ok:#5fcf8c;--warn:#f3a46c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
 header{z-index:2;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;background:var(--brand);color:#fff;border-bottom:3px solid var(--hi);position:sticky;top:0}
@@ -20,7 +20,7 @@ h1{font:600 19px Georgia,serif;margin:0 12px 0 0;display:flex;align-items:center
 h1 img{width:34px;height:34px;border-radius:8px;border:1px solid #ffffff40}
 nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
 nav button{background:none;border:0;padding:6px 12px;border-radius:6px;color:#d8d3ce;font:inherit;cursor:pointer;position:relative}
-nav button.on{background:var(--hi);color:#1b1008;font-weight:600}
+nav button.on{background:var(--hi);color:#111;font-weight:700}
 .badge{font-style:normal;background:#fff;color:#b8481a;border-radius:99px;font-size:12px;font-weight:700;padding:0 6px;margin-left:6px}
 header .mu{color:#d8d3ce}header .ghost{color:#fff;border-color:#ffffff55}
 main{max-width:1000px;margin:0 auto;padding:20px}
@@ -36,7 +36,12 @@ button,input,select{font:inherit}
 .btn:disabled{opacity:.5;cursor:default}
 @media(prefers-color-scheme:dark){.btn{color:#1b1008}}
 .ghost{background:none;border:1px solid var(--ln);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}
-.ghost.on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.ghost.on{background:#111;border-color:#111;color:#fff;font-weight:600}
+@media(prefers-color-scheme:dark){.ghost.on{background:#f6f4ee;border-color:#f6f4ee;color:#111}}
+.cashbox{background:var(--ac2);border-radius:8px;padding:10px;margin:8px 0}
+.cashbox .chg{font-size:1.4em;font-weight:700;margin:6px 0}
+.cashbox .chg.bad{color:var(--warn)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .sm{padding:3px 8px;font-size:13px}
 .full{width:100%}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}th{color:var(--mu);font-weight:500;font-size:13px}
@@ -214,9 +219,18 @@ function curOrder() {
   const s = fv('sel', 'new');
   return s[0] === 't' ? S.orders.find(o => o.table_id == s.slice(1)) : s[0] === 'o' ? S.orders.find(o => o.id == s.slice(1)) : null;
 }
+const chgText = (o, t) => { const r = Math.round(t * 100) / 100; if (!(r > 0)) return ['Enter the cash received to see the change.', '']; const d = Math.round((r - o.total) * 100) / 100; return d < 0 ? ['Short by KES ' + num(-d), 'bad'] : ['Change to give: KES ' + num(d), '']; };
+function cashBox(o) {
+  const t = fv('tend' + o.id), [txt, cls] = chgText(o, +t);
+  const notes = [...new Set([50, 100, 200, 500, 1000, 2000].filter(v => v >= o.total).slice(0, 3))];
+  return `<div class="cashbox"><label>Cash received (KES)<input type="number" inputmode="decimal" min="0" data-k="tend${o.id}" data-o="${o.id}" value="${esc(t)}" placeholder="0"></label>
+    <div class="quick"><button class="ghost sm" data-a="tender" data-id="${o.id}" data-amt="${o.total}">Exact</button>${notes.map(v => `<button class="ghost sm" data-a="tender" data-id="${o.id}" data-amt="${v}">${num(v)}</button>`).join('')}<button class="ghost sm" data-a="tender" data-id="${o.id}" data-amt="">Clear</button></div>
+    <div class="chg ${cls}" id="chg${o.id}">${txt}</div></div>`;
+}
 function payPanel(o) {
   const m = fv('m' + o.id, 'Cash');
   return `<div class="row l">${METHODS.map(x => `<button class="ghost sm ${x === m ? 'on' : ''}" data-a="method" data-id="${o.id}" data-m="${x}">${x}</button>`).join('')}</div>
+    ${m === 'Cash' ? cashBox(o) : ''}
     ${m === 'M-Pesa' ? `<label>M-Pesa code from the customer's SMS<input data-k="ref${o.id}" value="${esc(fv('ref' + o.id))}" autocapitalize="characters" placeholder="e.g. QWE123ABCD"></label>` : ''}
     <div class="row l"><button class="btn full" data-a="pay" data-id="${o.id}">Confirm payment · ${money(o.total)}</button></div>
     <details><summary>Cancel order</summary><label><input type="checkbox" class="chk" data-k="cx${o.id}" ${fv('cx' + o.id) ? 'checked' : ''}>Yes, cancel it and return the stock</label>
@@ -320,11 +334,13 @@ const A = {
     if (s === 'new') ui.f.sel = 'o' + oid;
     toast('Order sent to the cashier'); await load();
   },
+  tender(id, b) { ui.f['tend' + id] = b.dataset.amt; render(); },
   method(id, b) { ui.f['m' + id] = b.dataset.m; render(); },
   async pay(id) {
     const o = S.orders.find(x => x.id == id), m = fv('m' + id, 'Cash');
+    if (m === 'Cash') { const t = +fval('tend' + id); if (t > 0 && t < o.total) return toast('Cash received is less than the bill.'); }
     await api('pay', {p_order_id: +id, p_method: m, p_reference: m === 'M-Pesa' ? fval('ref' + id) : '', p_expected: o.total});
-    ['ref', 'cx', 'm'].forEach(p => delete ui.f[p + id]);
+    ['ref', 'cx', 'm', 'tend'].forEach(p => delete ui.f[p + id]);
     toast('Payment recorded'); await load(); await showReceipt(+id);
   },
   async cancel(id) {
@@ -393,6 +409,7 @@ function render() {
   if (view === 'reports' && ui.rsub === 'sales') { const a = fv('rfrom', ymd(ago(6))), b = fv('rto', ymd(wall())); ensure('rep', a + b, () => api('report', {p_from: a, p_to: b})); }
   if (view === 'stock' && ui.sub === 'moves') { const a = fv('mfrom', ymd(ago(6))), b = fv('mto', ymd(wall())); ensure('mv', a + b, () => api('moves', {p_from: a, p_to: b})); }
 }
+document.addEventListener('input', e => { const d = e.target.dataset; if (d && d.o) { const o = S.orders.find(x => x.id == d.o), el = document.getElementById('chg' + d.o); if (o && el) { const [t, c] = chgText(o, +e.target.value); el.textContent = t; el.className = 'chg ' + c; } } });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k) ui.f[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
 document.addEventListener('change', e => {
   const t = e.target, k = t.dataset && t.dataset.k;
