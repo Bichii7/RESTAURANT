@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurant</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#2b2a33">
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+/* Colours live here. Change these few lines to re-theme the whole app. */
+:root{--brand:#2b2a33;--accent:#c4511f;--hi:#e8754a;--bg:#f6f4f1;--sf:#fff;--ink:#241f1c;--mu:#6f6660;--ln:#e0dad4;--ac:#b8481a;--ac2:#fbe9df;--ok:#2e7d4f;--warn:#b0501a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--brand:#201f26;--accent:#e8754a;--hi:#e8754a;--bg:#16151a;--sf:#201f26;--ink:#f1ece8;--mu:#aaa29b;--ln:#34323b;--ac:#f08a57;--ac2:#3b2a22;--ok:#5fcf8c;--warn:#f3a46c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+header{z-index:2;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;background:var(--brand);color:#fff;border-bottom:3px solid var(--hi);position:sticky;top:0}
+h1{font:600 19px Georgia,serif;margin:0 12px 0 0;display:flex;align-items:center;gap:8px}
+h1 img{width:34px;height:34px;border-radius:8px;border:1px solid #ffffff40}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav button{background:none;border:0;padding:6px 12px;border-radius:6px;color:#d8d3ce;font:inherit;cursor:pointer;position:relative}
+nav button.on{background:var(--hi);color:#1b1008;font-weight:600}
+.badge{font-style:normal;background:#fff;color:#b8481a;border-radius:99px;font-size:12px;font-weight:700;padding:0 6px;margin-left:6px}
+header .mu{color:#d8d3ce}header .ghost{color:#fff;border-color:#ffffff55}
+main{max-width:1000px;margin:0 auto;padding:20px}
+h2{font:600 22px Georgia,serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ac)}
+h3{margin:0 0 8px;font-size:16px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:16px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:14px}
+.stat{border-top:3px solid var(--hi)}.stat b{display:block;font:600 26px Georgia,serif;color:var(--ac)}.stat span,.mu{color:var(--mu);font-size:13px}
+.warn{color:var(--warn);font-weight:600}.ok{color:var(--ok);font-weight:600}
+button,input,select{font:inherit}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+@media(prefers-color-scheme:dark){.btn{color:#1b1008}}
+.ghost{background:none;border:1px solid var(--ln);color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}
+.ghost.on{background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+.sm{padding:3px 8px;font-size:13px}
+.full{width:100%}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}th{color:var(--mu);font-weight:500;font-size:13px}
+td.r,th.r{text-align:right}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}.row.l{justify-content:flex-start;margin-top:8px}
+dialog{max-height:90vh;overflow:auto;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);width:min(440px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+label{display:block;margin-top:10px;color:var(--mu);font-size:13px}
+input,select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);margin-top:3px}
+input.chk{width:auto;margin-right:6px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#login{max-width:340px;margin:10vh auto;padding:0 20px}
+#login h1{justify-content:center;color:var(--ink);margin:0 0 6px;font-size:24px}
+.logo{display:block;width:104px;height:104px;border-radius:22px;margin:0 auto 14px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:9;width:max-content;max-width:92vw;pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;box-shadow:0 2px 8px #0005}
+.pill{padding:2px 8px;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.menurow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font-size:20px;cursor:pointer;line-height:1}
+.step b{min-width:22px;text-align:center}
+.cat{font:600 13px Georgia,serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:14px 0 2px}
+#cartbar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sf);border-top:1px solid var(--ln);padding:10px 0;margin-top:8px}
+.tbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tbl{border:1px solid var(--ln);border-radius:8px;padding:10px;background:var(--sf)}.tbl b{display:block}
+.bar{height:10px;background:var(--hi);border-radius:5px;min-width:2px}
+pre{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:12px;overflow:auto;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;margin:10px 0 0}
+#install{width:100%;margin-top:14px}header #install{width:auto;margin:0}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mu);font-size:13px}
+@media(max-width:700px){header{padding:10px 14px;gap:8px}h1{flex:1 0 100%}header>.mu{flex:1}nav{order:5;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto}nav button{white-space:nowrap}main{padding:14px}.cols{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;left:0;top:0;border:0;width:100%;max-height:none}#dlg button{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+// Supabase connection. The publishable key is safe to publish; every restaurant function checks the staff sign-in itself.
+const SB_URL = 'https://jftvugidluiqzwwemcvb.supabase.co', SB_KEY = 'sb_publishable_s3MSbHaTuBr018VywGNvkA_-xx40UZh';
+const sb = supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false}});
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const num = n => Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 3});
+const fix2 = n => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const money = n => 'KES ' + Number(n || 0).toLocaleString('en-US', {maximumFractionDigits: 2});
+const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }};
+function toast(m, long) { const d = document.createElement('div'); d.textContent = m; $('#toast').append(d); setTimeout(() => d.remove(), long ? 9000 : 4500); }
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const wall = () => new Date(new Date(S.now.replace(' ', 'T')).getTime() + (Date.now() - S._at));   // restaurant clock (Nairobi) as given by the server
+const ago = days => { const d = wall(); d.setDate(d.getDate() - days); return d; };
+function download(name, text, type = 'text/csv') {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const csv = rows => rows.map(r => r.map(c => { c = String(c ?? ''); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\n');
+
+const PAGES = {Waiter: ['orders', 'tables'], Cashier: ['cashier', 'orders', 'tables'], Manager: ['orders', 'cashier', 'tables', 'stock', 'reports', 'settings']};
+const NAMES = {orders: 'Orders', cashier: 'Cashier', tables: 'Tables', stock: 'Menu & Stock', reports: 'Staff & Reports', settings: 'Settings'};
+const METHODS = ['Cash', 'M-Pesa', 'Card'], ROLES = ['Manager', 'Cashier', 'Waiter'];
+const MOVES_IN = ['Purchase', 'Return to store', 'Count correction (more)'], MOVES_OUT = ['Kitchen use', 'Waste / spoilage', 'Return to supplier', 'Count correction (less)'];
+const CATS = ['Mains', 'Sides', 'Drinks', 'Breakfast', 'Desserts'], UNITS = ['kg', 'litre', 'piece', 'bottle', 'packet'];
+
+let token = store.get('restaurant-token'), S = null, view = '', busy = 0, timer = null;
+const ui = {f: {}, cart: {}, sub: 'stock', rsub: 'sales', seen: null, rep: null, mv: null, dir: 'In'};
+const fv = (k, d = '') => ui.f[k] ?? d;
+const fval = (k, d = '') => { const e = document.querySelector(`[data-k="${k}"]`); return e ? (e.type === 'checkbox' ? e.checked : e.value) : fv(k, d); };
+
+// ---------- talking to the database ----------
+async function api(fn, args = {}) {
+  const {data, error} = await sb.rpc('rest_' + fn, {p_token: token, ...args});
+  if (error) {
+    if (/sign in again/i.test(error.message)) endSession('Please sign in again.');
+    throw new Error(error.message);
+  }
+  return data;
+}
+function endSession(msg) {
+  token = null; S = null; store.set('restaurant-token', null); clearInterval(timer);
+  ui.f = {}; ui.cart = {}; ui.seen = null; ui.rep = null; ui.mv = null;
+  $('#dlg').open && $('#dlg').close();
+  loginScreen(msg);
+}
+async function load() {
+  S = await api('state'); S._at = Date.now();
+  ui.seen = Object.fromEntries(S.orders.map(o => [o.id, o.last_line]));
+  ui.rep = null; ui.mv = null;
+  render();
+  clearInterval(timer);
+  timer = setInterval(poll, ['Manager', 'Cashier'].includes(S.user.role) ? 8000 : 20000);
+}
+const reload = () => load().catch(e => toast(e.message));
+
+// Quietly look for changes. Cashiers and managers hear a beep when an order arrives.
+async function poll() {
+  if (!token || busy || document.hidden || $('#dlg').open) return;
+  let s; try { s = await api('state'); } catch { return; }
+  s._at = Date.now();
+  const strip = x => JSON.stringify({...x, now: 0, _at: 0});
+  const changed = !S || strip(s) !== strip(S);
+  if (['Manager', 'Cashier'].includes(s.user.role)) {
+    let ping = false;
+    for (const o of s.orders) if (ui.seen && ui.seen[o.id] !== o.last_line) {
+      toast(`🔔 Order #${o.id} · ${tname(o, s)} · ${money(o.total)}: confirm payment`, true); ping = true;
+    }
+    ui.seen = Object.fromEntries(s.orders.map(o => [o.id, o.last_line]));
+    if (ping) beep();
+  }
+  S = s;
+  if (changed) renderSafe();
+}
+let ac;
+document.addEventListener('click', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch {} });
+function beep() {
+  if (!ac) return;
+  try { if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = .15;
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .4); } catch {}
+}
+const tname = (o, st = S) => o.table_id ? (st.tables.find(t => t.id === o.table_id) || {}).name : 'Takeaway';
+const typing = () => document.activeElement && document.activeElement.matches('main input,main select,main textarea');
+function renderSafe() { if (typing()) ui.deferred = true; else render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (ui.deferred && !typing()) { ui.deferred = false; render(); } }, 300));
+
+// ---------- forms in pop-ups ----------
+function form(title, fields, vals, save, ok = 'Saved') {
+  const d = $('#dlg');
+  d.innerHTML = `<form><h3>${esc(title)}</h3>${fields.map(f => `<label>${esc(f.l)}${f.o
+    ? `<select name="${f.n}">${f.o.map(o => `<option value="${esc(o[0])}">${esc(o[1] ?? o[0])}</option>`).join('')}</select>`
+    : f.t === 'check' ? `<input name="${f.n}" type="checkbox" class="chk">`
+    : `<input name="${f.n}" type="${f.t || 'text'}" ${f.t === 'number' ? 'step="any" min="0" inputmode="decimal"' : ''} ${f.pin ? 'inputmode="numeric" autocomplete="new-password"' : ''} ${f.req ? 'required' : ''}>`}</label>`).join('')}
+    <div class="row"><button type="button" class="ghost" data-a="closeDlg">Cancel</button><button class="btn">Save</button></div></form>`;
+  const el = d.querySelector('form');
+  fields.forEach(f => { const e = el.elements[f.n], v = vals[f.n] ?? f.d ?? (f.o ? f.o[0][0] : '');
+    if (f.t === 'check') e.checked = !!v; else e.value = v; });
+  el.onsubmit = async e => {
+    e.preventDefault(); const b = el.querySelector('.btn'); b.disabled = true; busy++;
+    try {
+      const o = {}; fields.forEach(f => { const x = el.elements[f.n]; o[f.n] = f.t === 'check' ? x.checked : x.value.trim(); });
+      await save(o); d.close(); toast(ok); await load();
+    } catch (er) { toast(er.message); } finally { b.disabled = false; busy--; }
+  };
+  d.showModal();
+}
+
+// ---------- receipts ----------
+function receiptText(r) {
+  const W = 32, mid = s => ' '.repeat(Math.max(0, W - s.length) >> 1) + s, vat = r.vat == null ? 16 : +r.vat;
+  const out = [mid(r.business || 'My Restaurant'), `Order #${r.id}  ${r.table || 'Takeaway'}`, `Served by: ${r.staff}`, r.when, '-'.repeat(W)];
+  r.lines.forEach(l => out.push(`${l.qty} x ${l.name}`, fix2(l.qty * l.price).padStart(W)));
+  out.push('-'.repeat(W), 'TOTAL KES'.padEnd(16) + fix2(r.total).padStart(16));
+  if (vat) out.push(`incl. VAT ${vat}%`.padEnd(16) + fix2(r.total * vat / (100 + vat)).padStart(16));
+  out.push(`Paid by: ${r.payment || 'NOT PAID'} ${r.reference || ''}`.trim(), mid('Thank you!'));
+  return out.join('\n');
+}
+async function showReceipt(id) {
+  const text = receiptText(await api('receipt', {p_order_id: id})), d = $('#dlg');
+  d.innerHTML = `<h3>Order #${id} paid</h3><pre id="rcpt">${esc(text)}</pre><div class="row"><button class="ghost" data-a="closeDlg">Close</button>
+    <button class="ghost" id="dl">Download</button><button class="btn" id="pr">Print</button></div>`;
+  $('#dl').onclick = () => download(`receipt-${id}.txt`, text, 'text/plain');
+  $('#pr').onclick = () => print();
+  d.showModal();
+}
+
+// ---------- screens ----------
+const btn = (a, id, txt, cls = 'ghost sm', x = '') => `<button class="${cls}" data-a="${a}" data-id="${id ?? ''}" ${x}>${txt}</button>`;
+const table = (head, list, f, empty = 'Nothing here yet.') => `<div class="tw"><table>${list.length ? '<tr>' + head.map(h => `<th${/^>/.test(h) ? ' class="r"' : ''}>${h.replace(/^>/, '')}</th>`).join('') + '</tr>' : ''}${list.length ? list.map(f).join('') : `<tr><td class="mu">${empty}</td></tr>`}</table></div>`;
+const stat = (v, l, w) => `<div class="card stat"><b class="${w ? 'warn' : ''}">${v}</b><span>${l}</span></div>`;
+const sum = (l, f) => l.reduce((s, x) => s + +f(x), 0);
+const sel = (k, opts, d, extra = '') => `<select data-k="${k}" ${extra}>${opts.map(o => `<option value="${esc(o[0])}" ${String(fv(k, d)) === String(o[0]) ? 'selected' : ''}>${esc(o[1] ?? o[0])}</option>`).join('')}</select>`;
+const isBoss = () => ['Manager', 'Cashier'].includes(S.user.role);
+
+function curOrder() {
+  const s = fv('sel', 'new');
+  return s[0] === 't' ? S.orders.find(o => o.table_id == s.slice(1)) : s[0] === 'o' ? S.orders.find(o => o.id == s.slice(1)) : null;
+}
+function payPanel(o) {
+  const m = fv('m' + o.id, 'Cash');
+  return `<div class="row l">${METHODS.map(x => `<button class="ghost sm ${x === m ? 'on' : ''}" data-a="method" data-id="${o.id}" data-m="${x}">${x}</button>`).join('')}</div>
+    ${m === 'M-Pesa' ? `<label>M-Pesa code from the customer's SMS<input data-k="ref${o.id}" value="${esc(fv('ref' + o.id))}" autocapitalize="characters" placeholder="e.g. QWE123ABCD"></label>` : ''}
+    <div class="row l"><button class="btn full" data-a="pay" data-id="${o.id}">Confirm payment · ${money(o.total)}</button></div>
+    <details><summary>Cancel order</summary><label><input type="checkbox" class="chk" data-k="cx${o.id}" ${fv('cx' + o.id) ? 'checked' : ''}>Yes, cancel it and return the stock</label>
+    <div class="row l">${btn('cancel', o.id, 'Cancel order')}</div></details>`;
+}
+const lines = o => table(['Item', '>Qty', '>KES'], o.lines, l => `<tr><td>${esc(l.name)}</td><td class="r">${l.qty}</td><td class="r">${num(l.qty * l.price)}</td></tr>`);
+
+const V = {
+  orders() {
+    const used = new Set(S.orders.filter(o => o.table_id).map(o => o.table_id));
+    const ch = [['new', '🥡 New takeaway'], ...S.tables.map(t => ['t' + t.id, (used.has(t.id) ? '🔴 ' : '🟢 ') + t.name]), ...S.orders.filter(o => !o.table_id).map(o => ['o' + o.id, '🥡 Takeaway #' + o.id])];
+    if (!ch.some(c => c[0] === fv('sel', 'new'))) ui.f.sel = 'new';
+    const order = curOrder(), menu = S.menu.filter(m => m.active), cats = [...new Set(menu.map(m => m.category))].sort();
+    return `<h2>Orders & Billing</h2><div class="card"><label style="margin:0">Table / takeaway${sel('sel', ch, 'new', 'data-r="1"')}</label></div>
+      <div class="cols"><div class="card"><h3>Add items</h3>${cats.map(c => `<div class="cat">${esc(c)}</div>${menu.filter(m => m.category === c).map(m => `<div class="menurow"><span>${esc(m.name)}<br><span class="mu">KES ${num(m.price)}</span></span>
+        <span class="step"><button data-a="dec" data-id="${m.id}" aria-label="Less">−</button><b id="q${m.id}">${ui.cart[m.id] || 0}</b><button data-a="inc" data-id="${m.id}" aria-label="More">+</button></span></div>`).join('')}`).join('') || '<p class="mu">The menu is empty.</p>'}
+        <div id="cartbar"><span></span><button class="btn" data-a="send">Send order</button></div></div>
+      <div class="card"><h3>Bill</h3>${order ? `${lines(order)}<p><b>Order #${order.id} · ${money(order.total)}</b></p>${isBoss() ? payPanel(order) : '<p class="mu">🔔 The cashier has been notified of this order.</p>'}` : '<p class="mu">No open order here.</p>'}</div></div>`;
+  },
+  cashier() {
+    return `<h2>Cashier: awaiting payment</h2>` + (S.orders.map(o => `<div class="card"><p style="margin:0 0 8px"><b>Order #${o.id} · ${esc(tname(o))}</b> <span class="mu">${esc(o.staff_name)} · ${esc(o.created.slice(11, 16))}</span></p>${lines(o)}<p><b>To pay: ${money(o.total)}</b></p>${payPanel(o)}</div>`).join('')
+      || '<div class="card mu">No orders waiting. New orders appear here by themselves.</div>');
+  },
+  tables() {
+    const used = new Set(S.orders.filter(o => o.table_id).map(o => o.table_id)), soon = new Date(wall().getTime() + 2 * 3600e3);
+    const due = new Set(S.reservations.filter(r => new Date(r.at.replace(' ', 'T')) <= soon).map(r => r.table_id));
+    return `<h2>Tables & Reservations<span>${btn('reserve', '', 'New reservation', 'btn')}${S.user.role === 'Manager' ? ' ' + btn('addTable', '', 'Add table') : ''}</span></h2>
+      <div class="tbls">${S.tables.map(t => `<div class="tbl"><b>${esc(t.name)}</b><span class="mu">${t.seats} seats</span><br>${used.has(t.id) ? '🔴 Occupied' : due.has(t.id) ? '🟡 Reserved' : '🟢 Free'}</div>`).join('')}</div>
+      <div class="card"><h3>Bookings</h3>${table(['When', 'Table', 'Customer', 'Guests', ''], S.reservations, r => `<tr><td>${esc(r.at.slice(0, 16))}</td><td>${esc((S.tables.find(t => t.id === r.table_id) || {}).name)}</td>
+        <td>${esc(r.customer)}<div class="mu">${esc(r.phone)}</div></td><td>${r.party}</td><td>${btn('seat', r.id, 'Guest arrived')} ${btn('unbook', r.id, 'Cancel')}</td></tr>`, 'No upcoming bookings.')}</div>`;
+  },
+  stock() {
+    const low = S.stock.filter(s => s.qty <= s.reorder_level);
+    return `<h2>Menu & Stock</h2>${low.length ? `<div class="card warn">Running low: ${low.map(s => esc(s.name)).join(', ')}</div>` : ''}
+      <div class="tabs">${[['stock', 'Stock'], ['moves', 'In / Out'], ['menu', 'Menu'], ['recipes', 'Recipes']].map(([k, l]) => `<button class="ghost ${ui.sub === k ? 'on' : ''}" data-a="sub" data-id="${k}">${l}</button>`).join('')}</div>${SUB[ui.sub]()}`;
+  },
+  reports() {
+    return `<h2>Staff & Sales Reports</h2><div class="tabs">${[['sales', 'Sales'], ['staff', 'Staff']].map(([k, l]) => `<button class="ghost ${ui.rsub === k ? 'on' : ''}" data-a="rsub" data-id="${k}">${l}</button>`).join('')}</div>${ui.rsub === 'sales' ? salesView() : staffView()}`;
+  },
+  settings() {
+    const s = S.settings;
+    return `<h2>Settings</h2><div class="card"><h3>Restaurant</h3><p>Name: <b>${esc(s.business || 'My Restaurant')}</b><br>VAT included in prices: <b>${esc(s.vat ?? '16')}%</b> <span class="mu">(0 if you are not VAT registered)</span></p>${btn('settings', '', 'Edit')}</div>
+      <div class="card"><h3>M-Pesa phone prompts</h3><p class="mu">Not set up yet. For now the customer pays to your till or paybill and the cashier types the M-Pesa code from the SMS when confirming payment.</p></div>
+      <div class="card"><h3>Good to know</h3><p class="mu">Receipts are not KRA eTIMS tax invoices. Five wrong PINs lock a person for 15 minutes. The app needs internet, so keep a paper order pad for outages.</p></div>`;
+  }
+};
+
+const SUB = {
+  stock: () => `<div class="row l" style="margin:0 0 10px">${btn('addStock', '', 'Add ingredient', 'btn')}</div><div class="card">${table(['Ingredient', '>In stock', '>Reorder at', ''], S.stock, s => `<tr><td>${esc(s.name)}</td><td class="r ${s.qty <= s.reorder_level ? 'warn' : ''}">${num(s.qty)} ${esc(s.unit)}</td><td class="r">${num(s.reorder_level)}</td><td>${btn('level', s.id, 'Reorder level')}</td></tr>`)}</div>`,
+  moves() {
+    const from = fv('mfrom', ymd(ago(6))), to = fv('mto', ymd(wall())), d = ui.mv && ui.mv.data;
+    return `<div class="row l" style="margin:0 0 10px">${btn('move', 'In', 'Stock in', 'btn')} ${btn('move', 'Out', 'Stock out', 'btn')}</div>
+      <div class="card"><div class="cols" style="grid-template-columns:1fr 1fr"><label style="margin:0">From<input type="date" data-k="mfrom" data-fetch="1" value="${from}"></label><label style="margin:0">To<input type="date" data-k="mto" data-fetch="1" value="${to}"></label></div></div>
+      ${d ? `<div class="card"><h3>Summary</h3>${table(['Ingredient', '>Opening', '>In', '>Out', '>Closing'], d.summary, s => `<tr><td>${esc(s.name)} <span class="mu">${esc(s.unit)}</span></td><td class="r">${num(s.opening)}</td><td class="r">${num(s.qty_in)}</td><td class="r">${num(s.qty_out)}</td><td class="r">${num(s.closing)}</td></tr>`)}</div>
+      <div class="card"><h3>Every movement ${d.moves.length ? btn('movesCsv', '', 'Download CSV') : ''}</h3>${table(['When', 'Ingredient', 'Reason', '>Change', '>Balance', 'By', 'Note'], d.moves, m => `<tr><td>${esc(m.at.slice(0, 16))}</td><td>${esc(m.name)}</td><td>${esc(m.reason)}</td><td class="r">${m.qty > 0 ? '+' : ''}${num(m.qty)}</td><td class="r">${num(m.balance)} ${esc(m.unit)}</td><td>${esc(m.staff_name)}</td><td>${esc(m.note)}</td></tr>`, 'No movements in this period.')}</div>` : '<p class="mu">Loading…</p>'}
+      <p class="mu">Sales and cancelled orders are recorded automatically.</p>`;
+  },
+  menu: () => `<div class="row l" style="margin:0 0 10px">${btn('addMenu', '', 'Add item', 'btn')}</div><div class="card">${table(['Item', 'Category', '>Price', 'On menu', ''], S.menu, m => `<tr><td>${esc(m.name)}</td><td>${esc(m.category)}</td><td class="r">${num(m.price)}</td><td>${m.active ? '✓' : '—'}</td><td>${btn('editMenu', m.id, 'Edit')}</td></tr>`)}</div>`,
+  recipes() {
+    const m = S.menu.find(x => x.id == fv('rm')) || S.menu[0];
+    if (!m) return '<p class="mu">Add a menu item first.</p>';
+    const rows = S.recipes.filter(r => r.menu_id === m.id);
+    return `<p class="mu">How much of each ingredient one portion uses. Stock is deducted when an order is sent.</p>
+      <div class="card"><label style="margin:0">Menu item${sel('rm', S.menu.map(x => [x.id, x.name]), m.id, 'data-r="1"')}</label>
+      ${table(['Ingredient', '>Quantity', ''], rows, r => { const s = S.stock.find(x => x.id === r.stock_id) || {}; return `<tr><td>${esc(s.name)}</td><td class="r">${num(r.qty)} ${esc(s.unit)}</td><td>${btn('recipe', m.id + ':' + r.stock_id, 'Change')}</td></tr>`; }, 'No ingredients linked.')}
+      <div class="row l">${btn('recipe', m.id + ':', 'Add ingredient', 'btn')}</div></div>`;
+  }
+};
+
+function salesView() {
+  const from = fv('rfrom', ymd(ago(6))), to = fv('rto', ymd(wall())), d = ui.rep && ui.rep.data;
+  const head = `<div class="card"><div class="cols" style="grid-template-columns:1fr 1fr"><label style="margin:0">From<input type="date" data-k="rfrom" data-fetch="1" value="${from}"></label><label style="margin:0">To<input type="date" data-k="rto" data-fetch="1" value="${to}"></label></div></div>`;
+  if (!d) return head + '<p class="mu">Loading…</p>';
+  if (!d.orders.length) return head + '<div class="card mu">No paid orders in this period.</div>';
+  const group = k => { const g = {}; d.orders.forEach(o => { const x = g[k(o)] ||= {n: 0, kes: 0}; x.n++; x.kes += +o.total; }); return Object.entries(g); };
+  const days = group(o => o.closed.slice(0, 10)), top = Math.max(...days.map(x => x[1].kes));
+  const tot = sum(d.orders, o => o.total);
+  return head + `<div class="stats">${stat(money(tot), 'Sales')}${stat(d.orders.length, 'Orders')}${stat(money(tot / d.orders.length), 'Average bill')}</div>
+    <div class="card"><h3>By day</h3>${days.map(([k, x]) => `<div style="display:flex;align-items:center;gap:10px;margin:4px 0"><span class="mu" style="width:84px">${k}</span><div class="bar" style="width:${Math.max(2, Math.round(x.kes / top * 60))}%"></div><span>${num(x.kes)}</span></div>`).join('')}</div>
+    <div class="card"><h3>By staff</h3>${table(['Staff', '>Orders', '>KES'], group(o => o.staff || '—'), ([k, x]) => `<tr><td>${esc(k)}</td><td class="r">${x.n}</td><td class="r">${num(x.kes)}</td></tr>`)}</div>
+    <div class="card"><h3>By payment method</h3>${table(['Method', '>Orders', '>KES'], group(o => o.method || '—'), ([k, x]) => `<tr><td>${esc(k)}</td><td class="r">${x.n}</td><td class="r">${num(x.kes)}</td></tr>`)}</div>
+    <div class="card"><h3>Best sellers</h3>${table(['Item', '>Sold', '>KES'], d.items, i => `<tr><td>${esc(i.name)}</td><td class="r">${i.sold}</td><td class="r">${num(i.kes)}</td></tr>`)}</div>
+    <p>${btn('salesCsv', '', 'Download CSV', 'ghost')}</p>`;
+}
+function staffView() {
+  return `<div class="row l" style="margin:0 0 10px">${btn('addStaff', '', 'Add staff', 'btn')}</div><div class="card">${table(['Name', 'Role', 'Active', ''], S.staff, p => `<tr><td>${esc(p.name)}</td><td>${p.role}</td><td>${p.active ? '✓' : '—'}</td>
+    <td>${btn('editStaff', p.id, 'Edit')} ${p.id === S.user.id ? '' : btn('delStaff', p.id, 'Delete')}</td></tr>`)}</div>
+    <p class="mu">Deleting someone is permanent. Their past sales keep their name.</p>`;
+}
+
+// ---------- actions ----------
+const ids = x => String(x).split(':');
+const A = {
+  closeDlg: () => $('#dlg').close(),
+  inc(id) { ui.cart[id] = (ui.cart[id] || 0) + 1; paintCart(); },
+  dec(id) { if (ui.cart[id] > 0) ui.cart[id]--; paintCart(); },
+  async send() {
+    const items = Object.fromEntries(Object.entries(ui.cart).filter(([, q]) => q > 0)), s = fv('sel', 'new'), order = curOrder();
+    const oid = await api('place_order', {p_table_id: s[0] === 't' ? +s.slice(1) : null, p_items: items, p_order_id: order ? order.id : null});
+    ui.cart = {};
+    if (s === 'new') ui.f.sel = 'o' + oid;
+    toast('Order sent to the cashier'); await load();
+  },
+  method(id, b) { ui.f['m' + id] = b.dataset.m; render(); },
+  async pay(id) {
+    const o = S.orders.find(x => x.id == id), m = fv('m' + id, 'Cash');
+    await api('pay', {p_order_id: +id, p_method: m, p_reference: m === 'M-Pesa' ? fval('ref' + id) : '', p_expected: o.total});
+    ['ref', 'cx', 'm'].forEach(p => delete ui.f[p + id]);
+    toast('Payment recorded'); await load(); await showReceipt(+id);
+  },
+  async cancel(id) {
+    if (!fval('cx' + id)) return toast('Tick the box to confirm.');
+    await api('cancel_order', {p_order_id: +id}); delete ui.f['cx' + id]; toast('Order cancelled, stock returned'); await load();
+  },
+  reserve() {
+    if (!S.tables.length) return toast('Add a table first.');
+    const t = new Date(wall().getTime() + 3600e3);
+    form('New reservation', [{n: 'table', l: 'Table', o: S.tables.map(x => [x.id, `${x.name} (${x.seats} seats)`])}, {n: 'customer', l: 'Customer name', req: 1}, {n: 'phone', l: 'Phone', t: 'tel'},
+      {n: 'party', l: 'Guests', t: 'number', d: 2, req: 1}, {n: 'day', l: 'Date', t: 'date', d: ymd(t), req: 1}, {n: 'time', l: 'Time', t: 'time', d: hm(t), req: 1}], {},
+      o => api('reserve', {p_table_id: +o.table, p_customer: o.customer, p_phone: o.phone, p_party: +o.party, p_at: `${o.day} ${o.time}:00`}), 'Table booked');
+  },
+  seat: async id => { await api('reservation_status', {p_id: +id, p_status: 'seated'}); await load(); },
+  unbook: async id => { if (confirm('Cancel this booking?')) { await api('reservation_status', {p_id: +id, p_status: 'cancelled'}); await load(); } },
+  addTable: () => form('Add a table', [{n: 'name', l: 'Table name', req: 1}, {n: 'seats', l: 'Seats', t: 'number', d: 4, req: 1}], {}, o => api('table_add', {p_name: o.name, p_seats: +o.seats})),
+  sub(id) { ui.sub = id; render(); },
+  rsub(id) { ui.rsub = id; render(); },
+  addStock: () => form('Add ingredient', [{n: 'name', l: 'Ingredient', req: 1}, {n: 'unit', l: 'Unit', o: UNITS.map(u => [u])}, {n: 'qty', l: 'Opening quantity', t: 'number', d: 0}, {n: 'level', l: 'Reorder level', t: 'number', d: 0}], {},
+    o => api('stock_add', {p_name: o.name, p_unit: o.unit, p_qty: +o.qty || 0, p_level: +o.level || 0})),
+  level(id) { const s = S.stock.find(x => x.id == id); form('Reorder level: ' + s.name, [{n: 'level', l: 'Warn me at or below (' + s.unit + ')', t: 'number', req: 1}], {level: s.reorder_level}, o => api('stock_level', {p_id: +id, p_level: +o.level})); },
+  move(dir) {
+    if (!S.stock.length) return toast('Add an ingredient first.');
+    form('Stock ' + dir.toLowerCase(), [{n: 'stock', l: 'Ingredient', o: S.stock.map(s => [s.id, `${s.name} (${s.unit})`])}, {n: 'reason', l: 'Reason', o: (dir === 'In' ? MOVES_IN : MOVES_OUT).map(x => [x])},
+      {n: 'qty', l: 'Quantity', t: 'number', req: 1}, {n: 'note', l: 'Note (supplier, receipt number, why)'}], {},
+      o => api('stock_move', {p_stock_id: +o.stock, p_direction: dir, p_reason: o.reason, p_qty: +o.qty, p_note: o.note}), 'Stock ' + dir.toLowerCase() + ' recorded');
+  },
+  movesCsv() { download('stock-movements.csv', csv([['When', 'Ingredient', 'Reason', 'Change', 'Balance', 'Unit', 'By', 'Note'], ...ui.mv.data.moves.map(m => [m.at, m.name, m.reason, m.qty, m.balance, m.unit, m.staff_name, m.note])])); },
+  addMenu: () => form('Add menu item', [{n: 'name', l: 'Name', req: 1}, {n: 'cat', l: 'Category', o: CATS.map(c => [c])}, {n: 'price', l: 'Price (KES)', t: 'number', req: 1}], {}, o => api('menu_add', {p_name: o.name, p_category: o.cat, p_price: +o.price})),
+  editMenu(id) { const m = S.menu.find(x => x.id == id); form('Edit ' + m.name, [{n: 'price', l: 'Price (KES)', t: 'number', req: 1}, {n: 'on', l: 'On the menu', t: 'check'}], {price: m.price, on: m.active},
+    o => api('menu_edit', {p_id: +id, p_price: +o.price, p_active: o.on ? 1 : 0})); },
+  recipe(key) {
+    const [mid, sid] = ids(key), cur = S.recipes.find(r => r.menu_id == mid && r.stock_id == sid);
+    form('Recipe line', [{n: 'stock', l: 'Ingredient', o: S.stock.map(s => [s.id, `${s.name} (${s.unit})`])}, {n: 'qty', l: 'Quantity per portion (0 removes it)', t: 'number', req: 1}], {stock: sid || undefined, qty: cur ? cur.qty : ''},
+      o => api('recipe', {p_menu_id: +mid, p_stock_id: +o.stock, p_qty: +o.qty}));
+  },
+  salesCsv() { download('sales.csv', csv([['Order', 'Paid', 'Staff', 'Method', 'Reference', 'KES'], ...ui.rep.data.orders.map(o => [o.id, o.closed, o.staff, o.method, o.reference, o.total])])); },
+  addStaff: () => form('Add staff', [{n: 'name', l: 'Name', req: 1}, {n: 'role', l: 'Role', o: ROLES.map(r => [r]), d: 'Waiter'}, {n: 'pin', l: 'PIN (6 to 8 digits)', t: 'password', pin: 1, req: 1}], {}, o => api('staff_add', {p_name: o.name, p_role: o.role, p_pin: o.pin})),
+  editStaff(id) { const p = S.staff.find(x => x.id == id); form('Edit ' + p.name, [{n: 'role', l: 'Role', o: ROLES.map(r => [r])}, {n: 'on', l: 'Active', t: 'check'}, {n: 'pin', l: 'New PIN (leave blank to keep the current one)', t: 'password', pin: 1}], {role: p.role, on: p.active},
+    o => api('staff_edit', {p_id: +id, p_role: o.role, p_active: o.on ? 1 : 0, p_new_pin: o.pin})); },
+  async delStaff(id) { const p = S.staff.find(x => x.id == id); if (!confirm(`Delete ${p.name} permanently? Past sales keep their name.`)) return; await api('staff_delete', {p_id: +id}); toast(p.name + ' deleted'); await load(); },
+  settings() { form('Restaurant settings', [{n: 'biz', l: 'Restaurant name', req: 1}, {n: 'vat', l: 'VAT included in prices (%, 0 if not registered)', t: 'number', req: 1}], {biz: S.settings.business || 'My Restaurant', vat: S.settings.vat ?? 16},
+    o => api('settings', {p_business: o.biz, p_vat: o.vat})); }
+};
+function paintCart() {
+  Object.keys(ui.cart).concat(S.menu.map(m => m.id)).forEach(id => { const e = $('#q' + id); if (e) e.textContent = ui.cart[id] || 0; });
+  const n = sum(Object.values(ui.cart), x => x), tot = sum(Object.entries(ui.cart), ([id, q]) => q * ((S.menu.find(m => m.id == id) || {}).price || 0)), bar = $('#cartbar');
+  if (bar) { bar.firstElementChild.textContent = n ? `${n} item${n > 1 ? 's' : ''} · ${money(tot)}` : 'Pick items to order'; bar.lastElementChild.disabled = !n; }
+}
+
+// ---------- plumbing ----------
+function ensure(slot, key, fn) {
+  if (ui[slot] && ui[slot].key === key) return;
+  ui[slot] = {key, data: null};
+  fn().then(d => { if (ui[slot] && ui[slot].key === key) { ui[slot].data = d; renderSafe(); } }).catch(e => { ui[slot] = null; toast(e.message); });
+}
+function render() {
+  if (!S) return;
+  const pages = PAGES[S.user.role], y = scrollY, biz = S.settings.business || 'My Restaurant';
+  if (!pages.includes(view)) view = pages[0];
+  document.title = biz;
+  let body; try { body = V[view](); } catch (e) { body = `<div class="card warn">Something went wrong showing this page: ${esc(e.message)}</div>`; }
+  $('#app').innerHTML = `<header><h1><img src="./icon-192.png" alt="">${esc(biz)}</h1><nav>${pages.map(p => `<button data-v="${p}" class="${p === view ? 'on' : ''}">${NAMES[p]}${p === 'cashier' && S.orders.length ? `<i class="badge">${S.orders.length}</i>` : ''}</button>`).join('')}</nav>
+    <span class="mu">${esc(S.user.name)} · ${S.user.role}</span>${installBtn()}<button class="ghost sm" id="ref">Refresh</button><button class="ghost sm" id="out">Sign out</button></header><main>${body}</main>`;
+  scrollTo(0, y); paintCart();
+  if (view === 'reports' && ui.rsub === 'sales') { const a = fv('rfrom', ymd(ago(6))), b = fv('rto', ymd(wall())); ensure('rep', a + b, () => api('report', {p_from: a, p_to: b})); }
+  if (view === 'stock' && ui.sub === 'moves') { const a = fv('mfrom', ymd(ago(6))), b = fv('mto', ymd(wall())); ensure('mv', a + b, () => api('moves', {p_from: a, p_to: b})); }
+}
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (k) ui.f[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
+document.addEventListener('change', e => {
+  const t = e.target, k = t.dataset && t.dataset.k;
+  if (k) ui.f[k] = t.type === 'checkbox' ? t.checked : t.value;
+  if (t.dataset && (t.dataset.r || t.dataset.fetch)) render();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'), n = e.target.closest('[data-v]');
+  if (b && !b.disabled) {
+    b.disabled = true; busy++;
+    try { await A[b.dataset.a](b.dataset.id || null, b); } catch (er) { toast(er.message); } finally { busy--; b.disabled = false; }
+  } else if (n) { view = n.dataset.v; render(); }
+  else if (e.target.id === 'ref') reload();
+  else if (e.target.id === 'out') { try { await api('logout'); } catch {} endSession(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) poll(); });
+
+function loginScreen(msg) {
+  $('#app').innerHTML = `<div id="login"><img class="logo" src="./icon-192.png" alt=""><h1>Restaurant</h1><p class="mu" style="text-align:center">${esc(msg || 'Sign in with your name and PIN.')}</p>
+    <form id="lf"><label>Name<input name="n" required autocomplete="username" autocapitalize="words"></label><label>PIN<input name="p" type="password" inputmode="numeric" required autocomplete="current-password"></label>
+    <div class="row"><button class="btn full">Sign in</button></div></form>${installBtn()}</div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target.elements, b = e.target.querySelector('.btn'); b.disabled = true;
+    try {
+      const {data, error} = await sb.rpc('rest_login', {p_name: f.n.value, p_pin: f.p.value});
+      if (error) throw new Error(error.message);
+      if (data.error) throw new Error(data.error);
+      token = data.token; store.set('restaurant-token', token); view = ''; await load();
+    } catch (er) { toast(er.message); f.p.value = ''; } finally { b.disabled = false; }
+  };
+}
+
+// ---------- install as a phone app ----------
+let installEvent = null;
+const installBtn = () => installEvent ? '<button type="button" class="ghost sm" id="install">Install app</button>' : '';
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e;
+  const spot = $('#ref') || $('#lf');
+  if (spot && !$('#install')) spot.id === 'lf' ? spot.insertAdjacentHTML('afterend', installBtn()) : spot.insertAdjacentHTML('beforebegin', installBtn()); });
+addEventListener('click', async e => { if (e.target.id !== 'install' || !installEvent) return;
+  const ev = installEvent; installEvent = null; e.target.remove(); ev.prompt(); await ev.userChoice; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+// ---------- start ----------
+if (token) load().catch(() => loginScreen()); else loginScreen();
+</script>
+</body>
+</html>

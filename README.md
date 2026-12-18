@@ -1,47 +1,44 @@
-# Restaurant Management System (online)
+# Restaurant Manager (web app)
 
-Orders and billing, cashier alerts, M-Pesa prompts, tables and reservations, menu, stock in/out, staff and sales reports.
-GitHub holds the code, Streamlit Community Cloud runs it, and a Neon Postgres database keeps the data.
+Orders and billing, cashier alerts, tables and reservations, menu, stock in/out, recipes, staff and sales reports.
 
-## 1. Put the code on GitHub
-1. Sign in at https://github.com and create a new repository, for example `restaurant-system`. Private is best.
-2. Choose **uploading an existing file** (or **Add file > Upload files**), drag in all the files from this folder and **Commit changes**.
-3. Never upload `restaurant.db` or your real secrets.
+It runs as a normal web page on **GitHub Pages** and keeps its data in **Supabase**, in a section called `restaurant`
+(separate from the farm and StayLedger data). Staff sign in with a **name and PIN**.
 
-## 2. Create the free database
-1. Sign up at https://neon.com and create a project. Pick a US East region, close to where Streamlit runs apps.
-2. Press **Connect** and copy the connection string (starts with `postgresql://`).
+Live link: https://bichii7.github.io/RESTAURANT/
 
-## 3. Run it
-1. Go to https://share.streamlit.io and sign in with GitHub. Allow access to private repositories if asked.
-2. **Create app**, pick your repository, branch `main`, main file `app.py`.
-3. Open **Advanced settings** and paste into **Secrets**, with your own values:
+## Files
 
-       DATABASE_URL = "postgresql://...your Neon string..."
-       MANAGER_PIN = "a 6 to 8 digit PIN of your own"
+| File | What it is |
+|---|---|
+| `index.html` | The whole app |
+| `setup.sql` | Database functions for Supabase. Safe to run again. It deletes nothing |
+| `manifest.webmanifest`, `sw.js`, `*.png` | Make it installable on a phone |
+| `app.py`, `db.py`, `mpesa.py`, `requirements.txt` | The old Streamlit version. Not used by the web app. Delete them once you no longer need them |
 
-4. **Deploy**. You get a link ending in `.streamlit.app`.
-5. Sign in with name **Manager** and that PIN.
+## Roles
 
-## 4. On the phones
-Open the link, then use the browser menu > **Add to Home screen**. Each person signs in with their name and PIN.
-If staff are asked to request access, open the app's **Share** settings and make it public. Sign-in still protects it.
+| | Waiter | Cashier | Manager |
+|---|---|---|---|
+| Take orders, tables, reservations | Yes | Yes | Yes |
+| Confirm payment, cancel orders, receipts | No | Yes | Yes |
+| Cashier alerts | No | Yes | Yes |
+| Menu, stock, recipes, reports, staff, settings | No | No | Yes |
 
-## Set up
-- Staff: **Staff & Reports > Staff** (PINs are 6 to 8 digits online).
-- M-Pesa: **Settings**. Test in sandbox mode before going Live.
-- Restaurant name and VAT rate: the top of `app.py` (edit on GitHub; the app redeploys itself).
-- The menu, stock and prices are sample data.
+## Set up (once)
+
+1. Run `setup.sql` in Supabase (SQL Editor) **in the farm project**. It only adds functions and a sessions table to the `restaurant` section.
+2. GitHub: **Settings > Pages > Deploy from a branch > `main` > `/ (root)`**.
+3. Open the link, sign in as **Manager** with your existing PIN, and add your staff under **Staff & Reports > Staff**.
+4. On each phone, open the link in Chrome and tap **Install app** (or the browser menu > **Add to Home screen**).
 
 ## Good to know
-- Five wrong PINs lock an account for 15 minutes.
-- The app sleeps after a quiet spell; open the link and wake it before opening time.
-- Neon's free plan includes about 400 hours of database running time a month at the smallest size. Cashier screens keep it
-  awake, so close them after hours. If the allowance runs out, the app cannot reach its data until the next month or an upgrade.
-- The database holds your M-Pesa keys. Keep your Neon, Streamlit and GitHub logins safe.
-- It needs internet. Keep a paper order pad for outages.
-- Receipts are not KRA eTIMS tax invoices.
-- Data from the PC version is not copied across; the online app starts fresh.
 
-## Running on a PC instead
-`pip install -r requirements.txt` then `streamlit run app.py`. With no `DATABASE_URL` it uses a local file; first PIN is 1234.
+- Existing staff PINs from the Streamlit app keep working. Each one is upgraded to a stronger format the first time that person signs in.
+- PINs are 6 to 8 digits. Five wrong PINs lock that person for 15 minutes.
+- Signed-in staff stay signed in for 12 hours after their last activity.
+- Cashier and manager screens check for new orders every 8 seconds and beep. Tap anywhere once after opening the app so the phone allows sound.
+- Phone M-Pesa prompts are not part of this version. The customer pays to your till or paybill and the cashier types the M-Pesa code from the SMS.
+- Receipts are not KRA eTIMS tax invoices.
+- It needs internet. Keep a paper order pad for outages.
+- Change the colours at the top of the `<style>` block in `index.html`. Replace the `icon-*.png` files to change the logo.
